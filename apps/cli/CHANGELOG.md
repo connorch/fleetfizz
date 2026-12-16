@@ -1,5 +1,15 @@
 # fleetfizz
 
+## 0.16.0
+
+### Minor Changes
+
+- [#115](https://github.com/connorch/fleetfizz/pull/115) [`6a72e2d`](https://github.com/connorch/fleetfizz/commit/6a72e2da91fc4734d338e3d275c3078bd0abe803) Thanks [@connorch](https://github.com/connorch)! - Add an optional `build` command to a Tracked Repo. Build once on the Starting Machine and use the files in `$FLEETFIZZ_ARTIFACTS` from each Machine's Install Command.
+
+### Patch Changes
+
+- [#110](https://github.com/connorch/fleetfizz/pull/110) [`b12fef6`](https://github.com/connorch/fleetfizz/commit/b12fef6bf8cdff014a94abbde538a22b6760401a) Thanks [@connorch](https://github.com/connorch)! - `fizz init` asks whether to add the fleetfizz skill to the config, so a Ship keeps it on every Machine and your coding agent can edit the config and ship. Without the skills CLI here, it prints the `npx skills add` command instead.
+
 ## 0.15.3
 
 ### Patch Changes
