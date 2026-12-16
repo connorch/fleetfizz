@@ -63,7 +63,7 @@ const transfer = Effect.fn("transfer")(function* (target: Target, file: string) 
       "ff_file=$(mktemp /tmp/fleetfizz.XXXXXXXXXX)",
       `trap 'rm -f "$ff_file"' EXIT`,
       'cat > "$ff_file"',
-      'echo "ff-received $ff_file"',
+      `printf '\\nff-received %s\\n' "$ff_file"`,
       "trap - EXIT",
     ].join("\n"),
     fs.stream(file),

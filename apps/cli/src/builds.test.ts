@@ -19,7 +19,10 @@ it.effect("ships one build through local and SSH Apply, keeping the installed ap
     // Each login has its own HOME. Substitute macOS tools on Linux CI and
     // make SSH return zero even on failure, like a remote Mac.
     yield* shim("login", 'exec /bin/sh -c "$2"');
-    yield* shim("tailscale", `export HOME=${quote(dir)}/peer; /bin/sh -c "$3"; exit 0`);
+    yield* shim(
+      "tailscale",
+      `export HOME=${quote(dir)}/peer; printf banner; /bin/sh -c "$3"; exit 0`,
+    );
     yield* shim("uname", 'if [ "$1" = -m ]; then echo arm64; else echo Darwin; fi');
     const commit = "a".repeat(40);
     yield* shim(
