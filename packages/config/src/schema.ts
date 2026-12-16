@@ -86,9 +86,9 @@ export const TrackedRepo = Schema.Struct({
   macApp: Schema.optionalKey(
     Schema.Struct({
       build: Schema.NonEmptyString,
-      destination: Schema.String.check(Schema.isPattern(/^(?:~)?\/(?:[^/\n]+\/)*[^/\n]+\.app$/)),
-      teamId: Schema.String.check(Schema.isPattern(/^[A-Z0-9]{10}$/)),
-      bundleId: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9.-]+$/)),
+      destination: Schema.String.check(Schema.isPattern(/^(?:~)?\/(?:[^/\n]+\/)*[^/\n]+\.app$/u)),
+      teamId: Schema.String.check(Schema.isPattern(/^[A-Z0-9]{10}$/u)),
+      bundleId: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9.-]+$/u)),
     }),
   ).annotateKey({
     description:

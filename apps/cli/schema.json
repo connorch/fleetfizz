@@ -893,13 +893,16 @@
                         "minLength": 1
                       },
                       "destination": {
-                        "type": "string"
+                        "type": "string",
+                        "pattern": "^(?:~)?\\/(?:[^/\\n]+\\/)*[^/\\n]+\\.app$"
                       },
                       "teamId": {
-                        "type": "string"
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{10}$"
                       },
                       "bundleId": {
-                        "type": "string"
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9.-]+$"
                       }
                     },
                     "required": ["build", "destination", "teamId", "bundleId"],
@@ -1006,13 +1009,16 @@
                             "minLength": 1
                           },
                           "destination": {
-                            "type": "string"
+                            "type": "string",
+                            "pattern": "^(?:~)?\\/(?:[^/\\n]+\\/)*[^/\\n]+\\.app$"
                           },
                           "teamId": {
-                            "type": "string"
+                            "type": "string",
+                            "pattern": "^[A-Z0-9]{10}$"
                           },
                           "bundleId": {
-                            "type": "string"
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9.-]+$"
                           }
                         },
                         "required": ["build", "destination", "teamId", "bundleId"],
@@ -1118,13 +1124,16 @@
                           "minLength": 1
                         },
                         "destination": {
-                          "type": "string"
+                          "type": "string",
+                          "pattern": "^(?:~)?\\/(?:[^/\\n]+\\/)*[^/\\n]+\\.app$"
                         },
                         "teamId": {
-                          "type": "string"
+                          "type": "string",
+                          "pattern": "^[A-Z0-9]{10}$"
                         },
                         "bundleId": {
-                          "type": "string"
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9.-]+$"
                         }
                       },
                       "required": ["build", "destination", "teamId", "bundleId"],
