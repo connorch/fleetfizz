@@ -79,9 +79,17 @@ const transfer = Effect.fn("transfer")(function* (target: Target, file: string) 
     },
   ).pipe(Effect.catch((e) => Effect.logError(e.message).pipe(Effect.as(1))));
   if (!path) return;
-  const cleanup = `rm -f ${quote(path)}`;
+  const cleanup = `rm -f ${quote(path)} && printf '\\nff-removed\\n'`;
   yield* Effect.addFinalizer(() =>
-    runScript(target, cleanup, [], () => Effect.void).pipe(Effect.ignore),
+    Effect.gen(function* () {
+      let removed = false;
+      yield* runScript(target, cleanup, [], (line) => {
+        if (line === "ff-removed") removed = true;
+        return Effect.void;
+      }).pipe(Effect.ignore);
+      if (!removed)
+        yield* Effect.logWarning(`${target.name}: could not confirm removal of ${path}`);
+    }),
   );
   return code === 0 ? path : undefined;
 });
