@@ -5,6 +5,7 @@
 // in a fixed order. Output is streamed line by line so the caller can parse
 // markers as they arrive (ADR 0001).
 import * as Effect from "effect/Effect";
+import type * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
@@ -29,8 +30,12 @@ export class SpawnError extends Schema.TaggedError<SpawnError>()("SpawnError", {
   }
 }
 
-const command = (target: Target, script: string, secrets: ReadonlyArray<string>) => {
-  const stdin = Stream.encodeText(Stream.make(secrets.map((s) => `${s}\n`).join("")));
+type Input = ReadonlyArray<string> | Stream.Stream<Uint8Array, PlatformError.PlatformError>;
+
+const command = (target: Target, script: string, secrets: Input) => {
+  const stdin = Stream.isStream(secrets)
+    ? secrets
+    : Stream.encodeText(Stream.make(secrets.map((s) => `${s}\n`).join("")));
   // On interruption (a Check timeout) the process gets SIGTERM, then SIGKILL
   // after this, so cleanup itself cannot hang.
   const options = { stdin, stdout: "pipe", stderr: "pipe", forceKillAfter: "5 seconds" } as const;
@@ -44,7 +49,7 @@ const command = (target: Target, script: string, secrets: ReadonlyArray<string>)
 export const runScript = Effect.fn("runScript")(function* <E, R>(
   target: Target,
   script: string,
-  secrets: ReadonlyArray<string>,
+  secrets: Input,
   onLine: (line: string) => Effect.Effect<void, E, R>,
 ) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;

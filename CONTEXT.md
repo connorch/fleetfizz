@@ -109,7 +109,7 @@ A Tracked Repo ref that is a full commit SHA instead of a branch.
 _Avoid_: lock, tag
 
 **Install Command**:
-The shell command that installs a Tracked Repo from its Managed Clone.
+The shell command that installs a Tracked Repo from its Managed Clone. With `macApp`, it handles Machine-specific work before the verified app replaces the old one.
 _Avoid_: build script, hook
 
 **Install Record**:
@@ -117,7 +117,7 @@ For one Machine and one Item of a Provider that cannot report what it installed:
 _Avoid_: lock, cache, receipt
 
 **Output**:
-A path outside the Managed Clone that a Tracked Repo's Install Command produces, declared in the config so a Ship can tell whether it still matches the last install.
+A path outside the Managed Clone that installing a Tracked Repo produces, declared in the config so a Ship can tell whether it still matches the last install.
 _Avoid_: artifact, build product
 
 **Drift**:
@@ -177,7 +177,7 @@ _Avoid_: credential forwarding, shared token
 - A **Ship**'s logic is one fleetfizz version's: the **Starting Machine** runs the **Version** before it checks anything
 - No **Machine** changes until every **Question** from every **Machine** is answered
 - A **Machine** has one **Clone Root**, which holds one **Managed Clone** per targeted **Tracked Repo**
-- A **Managed Clone** has at most one **Install Record**; the **Install Command** runs again only when the commit, the path, the **Install Command**, or an **Output** differs from it (**Drift**)
+- A **Managed Clone** has at most one **Install Record**; the **Install Command** runs again only when the commit, the path, the **Install Command**, the app configuration, or an **Output** differs from it (**Drift**), or another targeted **Machine** needs the same app build
 - The **Starting Machine** lends its **Lent Token** to each other **Machine** for the length of one **Ship**; **Install Commands** never see it
 - An offline **Machine** is skipped, never failed, and stays behind until the next **Ship**
 - A **Provider** can depend on other **Providers**, only through `dependsOn`. When an **Item** of a dependency fails on a **Machine**, its dependents are skipped there; a dependency the config does not target at that **Machine** does not hold them back

@@ -83,6 +83,17 @@ export const TrackedRepo = Schema.Struct({
   install: Schema.NonEmptyString.annotateKey({
     description: "The Install Command, run in a login shell inside the Managed Clone.",
   }),
+  macApp: Schema.optionalKey(
+    Schema.Struct({
+      build: Schema.NonEmptyString,
+      destination: Schema.String.check(Schema.isPattern(/^(?:~)?\/(?:[^/\n]+\/)*[^/\n]+\.app$/)),
+      teamId: Schema.String.check(Schema.isPattern(/^[A-Z0-9]{10}$/)),
+      bundleId: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9.-]+$/)),
+    }),
+  ).annotateKey({
+    description:
+      "Build a signed macOS app once on the Starting Machine. Set `build` to write a ZIP to `$FLEETFIZZ_APP_ZIP`, `destination` to the .app path, and `teamId` and `bundleId` to the expected Developer ID team and bundle identifier.",
+  }),
   // Their fingerprints are recorded, so a hand install shows as a change.
   outputs: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)).annotateKey({
     description:

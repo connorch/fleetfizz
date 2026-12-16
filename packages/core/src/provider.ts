@@ -63,6 +63,8 @@ export interface Context extends Scope {
   readonly home: string;
   // Whether --rebuild names this address (or `all`).
   readonly rebuild: (address: string) => boolean;
+  // Builds another Machine needs, so matching installations get the same bytes.
+  readonly builds?: ReadonlySet<string>;
   // The answer to a Question asked of this subject, if it has one yet.
   readonly answer: (kind: QuestionKind, subject: string) => string | undefined;
 }
@@ -159,6 +161,9 @@ export interface Step {
   // Shown while it runs: "installing", "fetching".
   readonly doing: string;
   readonly run: ReadonlyArray<string>;
+  // Produce one ZIP per key on the Starting Machine before Apply. The Step
+  // receives its path and SHA-256 as ff_zip and ff_digest.
+  readonly build?: { readonly key: string; readonly run: string };
   // Secrets `run` reads as $ff_input_0, $ff_input_1, ... They reach the
   // Machine on the Apply's stdin, never in the script.
   readonly input?: ReadonlyArray<Hidden>;

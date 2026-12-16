@@ -885,6 +885,31 @@
                       }
                     ]
                   },
+                  "macApp": {
+                    "type": "object",
+                    "properties": {
+                      "build": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "destination": {
+                        "type": "string"
+                      },
+                      "teamId": {
+                        "type": "string"
+                      },
+                      "bundleId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["build", "destination", "teamId", "bundleId"],
+                    "additionalProperties": false,
+                    "allOf": [
+                      {
+                        "description": "Build a signed macOS app once on the Starting Machine. Set `build` to write a ZIP to `$FLEETFIZZ_APP_ZIP`, `destination` to the .app path, and `teamId` and `bundleId` to the expected Developer ID team and bundle identifier."
+                      }
+                    ]
+                  },
                   "outputs": {
                     "type": "array",
                     "items": {
@@ -973,6 +998,31 @@
                           }
                         ]
                       },
+                      "macApp": {
+                        "type": "object",
+                        "properties": {
+                          "build": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "destination": {
+                            "type": "string"
+                          },
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "bundleId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["build", "destination", "teamId", "bundleId"],
+                        "additionalProperties": false,
+                        "allOf": [
+                          {
+                            "description": "Build a signed macOS app once on the Starting Machine. Set `build` to write a ZIP to `$FLEETFIZZ_APP_ZIP`, `destination` to the .app path, and `teamId` and `bundleId` to the expected Developer ID team and bundle identifier."
+                          }
+                        ]
+                      },
                       "outputs": {
                         "type": "array",
                         "items": {
@@ -1057,6 +1107,31 @@
                       "allOf": [
                         {
                           "description": "The Install Command, run in a login shell inside the Managed Clone."
+                        }
+                      ]
+                    },
+                    "macApp": {
+                      "type": "object",
+                      "properties": {
+                        "build": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "destination": {
+                          "type": "string"
+                        },
+                        "teamId": {
+                          "type": "string"
+                        },
+                        "bundleId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["build", "destination", "teamId", "bundleId"],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "description": "Build a signed macOS app once on the Starting Machine. Set `build` to write a ZIP to `$FLEETFIZZ_APP_ZIP`, `destination` to the .app path, and `teamId` and `bundleId` to the expected Developer ID team and bundle identifier."
                         }
                       ]
                     },
