@@ -876,6 +876,15 @@
                       }
                     ]
                   },
+                  "build": {
+                    "type": "string",
+                    "minLength": 1,
+                    "allOf": [
+                      {
+                        "description": "Run once on the Starting Machine at the planned commit. Write files to `$FLEETFIZZ_ARTIFACTS` for each Machine's Install Command."
+                      }
+                    ]
+                  },
                   "install": {
                     "type": "string",
                     "minLength": 1,
@@ -964,6 +973,15 @@
                           }
                         ]
                       },
+                      "build": {
+                        "type": "string",
+                        "minLength": 1,
+                        "allOf": [
+                          {
+                            "description": "Run once on the Starting Machine at the planned commit. Write files to `$FLEETFIZZ_ARTIFACTS` for each Machine's Install Command."
+                          }
+                        ]
+                      },
                       "install": {
                         "type": "string",
                         "minLength": 1,
@@ -1048,6 +1066,15 @@
                       "allOf": [
                         {
                           "description": "A branch, or a full 40-character commit SHA to pin it."
+                        }
+                      ]
+                    },
+                    "build": {
+                      "type": "string",
+                      "minLength": 1,
+                      "allOf": [
+                        {
+                          "description": "Run once on the Starting Machine at the planned commit. Write files to `$FLEETFIZZ_ARTIFACTS` for each Machine's Install Command."
                         }
                       ]
                     },

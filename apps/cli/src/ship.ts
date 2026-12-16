@@ -60,6 +60,7 @@ import {
   type Tailnet,
 } from "@fleetfizz/remote";
 
+import { buildsFor, buildOnce, prepareBuilds } from "./builds.ts";
 import { readConfigRecord, writeConfigRecord } from "./configRecord.ts";
 import { showDiff } from "./diff.ts";
 import { anyFailed, type LedgerState, makeLedger, type Ledger } from "./ledger.ts";
@@ -592,21 +593,29 @@ export const shipPass = Effect.fn("shipPass")(function* (
   );
   yield* ledger.resolved;
 
-  const planAll = (cfg: FleetConfig, answer: Context["answer"]): Planned[] =>
-    checked.map((g) => ({
-      ...g,
-      plan: planMachine({
-        providers,
-        state: g.state,
-        resolved,
-        ctx: {
-          machine: { name: g.machine.name, platform: g.machine.platform },
-          config: cfg,
-          rebuild: (address) => flags.rebuild.includes("all") || flags.rebuild.includes(address),
-          answer,
-        },
-      }),
-    }));
+  const planAll = (cfg: FleetConfig, answer: Context["answer"]): Planned[] => {
+    const plan = (builds: ReadonlySet<string>) =>
+      checked.map((g) => ({
+        ...g,
+        plan: planMachine({
+          providers,
+          state: g.state,
+          resolved,
+          ctx: {
+            machine: { name: g.machine.name, platform: g.machine.platform },
+            config: cfg,
+            builds,
+            rebuild: (address) => flags.rebuild.includes("all") || flags.rebuild.includes(address),
+            answer,
+          },
+        }),
+      }));
+
+    // When only one copy drifts, reinstall its peers from the same build.
+    const first = plan(new Set());
+    const builds = buildsFor(first.map((g) => g.plan));
+    return builds.size ? plan(new Set(builds.keys())) : first;
+  };
 
   // Questions: every Machine's, before anything changes. A bump edits the
   // config, so the plan is made again from the new Ranges. An answer can
@@ -722,6 +731,16 @@ export const shipPass = Effect.fn("shipPass")(function* (
 
   if (flags.dryRun) return;
 
+  const builds = buildsFor(planned.map((g) => g.plan));
+  if (builds.size)
+    yield* ledger.note(
+      "info",
+      `running ${builds.size} build${builds.size === 1 ? "" : "s"} on ${self.name}`,
+    );
+  const results = yield* buildOnce(builds, self.name, shellInitFor(cfg, self), lent.token).pipe(
+    Effect.annotateLogs({ machine: self.name, phase: "build" }),
+  );
+
   // The record each Machine gets says this Ship reached every planned
   // Machine, and the Starting Machine itself. The Starting Machine's own
   // record says so before Apply too, so an interrupted Ship still knows what
@@ -753,7 +772,13 @@ export const shipPass = Effect.fn("shipPass")(function* (
   const delivered: string[] = yield* Effect.forEach(
     planned,
     Effect.fn("applyOne")(
-      function* ({ machine, local, plan: p }) {
+      function* ({ machine, local, plan }) {
+        const p = yield* prepareBuilds(
+          plan,
+          { name: machine.name, local },
+          results,
+          ledger.note("info", `sending build files to ${machine.name}`),
+        );
         const applied = yield* apply(
           { name: machine.name, local },
           p,

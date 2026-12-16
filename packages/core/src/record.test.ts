@@ -36,6 +36,14 @@ describe("decideInstall", () => {
     });
   });
 
+  it("reinstalls when a build is added, changed or removed", () => {
+    const built = { ...record, build: "make" };
+    expect(decideInstall(built, built, false)).toEqual({ run: false });
+    expect(decideInstall(record, built, false).run).toBe(true);
+    expect(decideInstall(built, { ...built, build: "make release" }, false).run).toBe(true);
+    expect(decideInstall(built, same, false).run).toBe(true);
+  });
+
   it("runs on Drift: an Output fingerprint changed or the Output is gone", () => {
     expect(
       decideInstall(

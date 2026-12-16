@@ -1,6 +1,6 @@
 // The repos Provider: each Tracked Repo as a Managed Clone at its ref,
 // installed with its Install Command. Kept matching an Install Record on the
-// Machine (ADR 0004): a new commit, a moved clone, a changed command, or
+// Machine (ADR 0004): a new commit, a moved clone, a changed Build or Install Command, or
 // Drift in an Output reinstalls.
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -21,6 +21,8 @@ import {
   type Targeting,
 } from "@fleetfizz/core";
 import { quote, quotePath, RECORDS_DIR, recordDir, recordFile } from "@fleetfizz/remote";
+
+import { buildKey, repoBuild } from "./build.ts";
 
 // A Tracked Repo on one Machine, named by its key in `repos.items`.
 export type RepoItem = Omit<TrackedRepo, keyof Targeting> & { readonly name: string };
@@ -51,6 +53,7 @@ const decodeFact = Schema.decodeUnknownOption(RepoFact);
 const InstallRecordSchema = Schema.Struct({
   commit: Schema.String,
   path: Schema.String,
+  build: Schema.optionalKey(Schema.String),
   install: Schema.String,
   outputs: Schema.Record(Schema.String, Schema.String),
 });
@@ -208,18 +211,22 @@ const decideRepo = (
     {
       commit,
       path: expandHome(`${root}/${repo.name}`, ctx.home),
+      ...(repo.build === undefined ? {} : { build: repo.build }),
       install: repo.install,
       outputs: Object.fromEntries((repo.outputs ?? []).map((o) => [o, outputs?.get(o)])),
     },
     ctx.rebuild(address("repos", repo.name)),
   );
+  const shared = repo.build && ctx.builds?.has(buildKey(url, commit, repo.build));
   const reason = install.run
     ? install.reason
     : !clone?.present
       ? "not cloned"
-      : clone.head !== commit
-        ? `checked out at ${short(clone.head ?? "")}`
-        : undefined;
+      : shared
+        ? "same build as another Machine"
+        : clone.head !== commit
+          ? `checked out at ${short(clone.head ?? "")}`
+          : undefined;
   const change = { item: repo, root, commit };
   // An up-to-date clone is still reset and cleaned on every Ship (ADR 0002).
   if (reason === undefined)
@@ -275,7 +282,7 @@ const fetchStep = ({ item, root, commit }: RepoChange): Step => {
 // Runs the Install Command, then writes the Install Record. The install
 // counts only once its record is on disk. The record's `set -e` subshell
 // stands alone: on the left of `||` the shell would ignore its `set -e`.
-const installStep = ({ item, root }: RepoChange, ctx: Context): Step => {
+const installStep = ({ item, root, commit }: RepoChange, ctx: Context): Step => {
   const env = [
     `FLEETFIZZ_MACHINE=${quote(ctx.machine.name)}`,
     `FLEETFIZZ_PLATFORM=${quote(ctx.machine.platform)}`,
@@ -286,18 +293,22 @@ const installStep = ({ item, root }: RepoChange, ctx: Context): Step => {
   // install produced.
   const record = [
     `ff_after=$(git -C "$ff_d" rev-parse HEAD)`,
+    ...(item.build ? [`test "$ff_after" = ${quote(commit)}`] : []),
+    `ff_build=${quote(item.build ? `"build":${jsonString(item.build)},` : "")}`,
+    `ff_install=${quote(jsonString(item.install))}`,
     `ff_outs=""`,
     ...(item.outputs ?? []).map(
       (o) =>
         `ff_fpv=$(ff_fp ${quotePath(o)}); if [ -n "$ff_fpv" ]; then ff_outs="$ff_outs,\\"$(ff_json ${quote(o)})\\":\\"$(ff_json "$ff_fpv")\\""; fi`,
     ),
     `mkdir -p ${recordDir("repos")}`,
-    `printf '%s\\n' "{\\"commit\\":\\"$ff_after\\",\\"path\\":\\"$(ff_json "$ff_d")\\",\\"install\\":$(ff_lit ${quote(jsonString(item.install))}),\\"outputs\\":{\${ff_outs#,}}}" > ${tmp}`,
+    `printf '%s\\n' "{\\"commit\\":\\"$ff_after\\",\\"path\\":\\"$(ff_json "$ff_d")\\",$ff_build\\"install\\":$ff_install,\\"outputs\\":{\${ff_outs#,}}}" > ${tmp}`,
     `mv -f ${tmp} ${recordFile("repos", item.name)}`,
     // The record from before Providers, now superseded.
     `rm -f ${quotePath(RECORDS_DIR)}/${quote(`${item.name}.json`)}`,
   ];
   return {
+    ...(item.build ? { build: repoBuild(originUrl(item.origin), commit, item.build) } : {}),
     id: `repos:${item.name}:install`,
     items: [item.name],
     doing: "installing",

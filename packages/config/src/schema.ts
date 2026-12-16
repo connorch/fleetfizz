@@ -80,6 +80,10 @@ export const TrackedRepo = Schema.Struct({
   ...Targeting,
   origin: Origin.annotateKey({ description: "The GitHub `owner/repo`." }),
   ref: Ref.annotateKey({ description: "A branch, or a full 40-character commit SHA to pin it." }),
+  build: Schema.optionalKey(Schema.NonEmptyString).annotateKey({
+    description:
+      "Run once on the Starting Machine at the planned commit. Write files to `$FLEETFIZZ_ARTIFACTS` for each Machine's Install Command.",
+  }),
   install: Schema.NonEmptyString.annotateKey({
     description: "The Install Command, run in a login shell inside the Managed Clone.",
   }),

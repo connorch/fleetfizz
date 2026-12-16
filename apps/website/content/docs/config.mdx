@@ -76,6 +76,39 @@ Every Ship also keeps `fleetfizz:fleetfizz` in line on each Machine, last: a fiz
 
 The Install Command runs with `FLEETFIZZ_MACHINE`, `FLEETFIZZ_PLATFORM`, and `FLEETFIZZ_MACHINES` (every Machine in the Fleet, comma-separated) set. A `cloneRoot` under `~` is created when it is missing; any other path is taken to be a volume, so a Machine where it is missing fails ("clone root not mounted") rather than cloning to the internal drive.
 
+### Build once, install on each Machine
+
+Use `build` when several Machines need the same files. For example, generate documentation once and install a copy on each Machine.
+
+```sh
+fizz config add repos example/handbook --ref main \
+  --build 'make html && cp -R site "$FLEETFIZZ_ARTIFACTS/"' \
+  --install './scripts/install-docs "$FLEETFIZZ_ARTIFACTS/site"' \
+  --output '~/.local/share/handbook'
+```
+
+The equivalent entry in `repos.items` is
+
+```jsonc
+{
+  "handbook": {
+    "origin": "example/handbook",
+    "ref": "main",
+    "build": "make html && cp -R site \"$FLEETFIZZ_ARTIFACTS/\"",
+    "install": "./scripts/install-docs \"$FLEETFIZZ_ARTIFACTS/site\"",
+    "outputs": ["~/.local/share/handbook"],
+  },
+}
+```
+
+After Questions and before Apply, the Starting Machine checks out the planned commit in a fresh temporary directory. The Build Command runs there in a login shell with an empty directory at `$FLEETFIZZ_ARTIFACTS`. Put only files intended for all targets there. Build prerequisites must already be available on the Starting Machine, even when `--only` excludes it from installation.
+
+FleetFizz packs the directory with `tar` and streams it over Tailscale SSH. Each Machine, including the Starting Machine when targeted, verifies the SHA-256 and unpacks a private copy before running `install` in its Managed Clone. Use `$FLEETFIZZ_ARTIFACTS` there to find the files. The directory is temporary, so copy or move what you need. An empty directory, failed build or bad transfer prevents the affected install. A failed Install Command leaves the Install Record unchanged. The command owns any rollback.
+
+A Ship builds once per origin, commit and Build Command. When one selected Machine needs installation, its selected peers sharing that build reinstall from the same files. Adding, changing or removing `build` also triggers installation. Unchanged Ships, dry runs and `fizz status` build nothing. Without `build`, each Machine runs its usual Install Command independently.
+
+Use Targeting or Variants for platform-specific files. For a signed desktop app, the repo can build and sign a package on the Starting Machine, then verify its signature and compatibility before replacing the installed app on each target. Keep any Machine-specific work, such as installing a CLI, in `install`. Declare installed paths in `outputs` to detect Drift.
+
 ## vp, npm, bun, pnpm
 
 <include>../generated/config/globals.md</include>

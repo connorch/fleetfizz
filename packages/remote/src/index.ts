@@ -1,5 +1,13 @@
 // @fleetfizz/remote: the tailnet, transport, remote scripts, and the marker protocol.
-export { applyScript, applyStdin, CONFIG_STEP, END_STEP, stepScript, stepStdin } from "./apply.ts";
+export {
+  applyScript,
+  applyStdin,
+  gitFn,
+  CONFIG_STEP,
+  END_STEP,
+  stepScript,
+  stepStdin,
+} from "./apply.ts";
 export {
   CONFIG_DIR_SH,
   CHECK_ENV,

@@ -125,6 +125,8 @@ const encodeBase64 = (text: string): string => {
   return btoa(binary);
 };
 
+export const gitFn = `ff_git() { if [ -n "$ff_token" ]; then FF_TOKEN="$ff_token" git -c credential.helper= -c 'credential.helper=!f() { echo username=x-access-token; echo "password=$FF_TOKEN"; }; f' "$@"; else git "$@"; fi; }`;
+
 // Shell every Step may use besides the prelude: ff_lit prints $1 verbatim (a
 // JSON literal the Starting Machine prepared); ff_git is git with the Lent
 // Token, and ff_skills the skills CLI with it (ADR 0003), which only they
@@ -148,7 +150,7 @@ export const applyScript = (
     // Every input line ends in a newline, so a failed read is a cut-off
     // stdin: stop before any Step rather than write empty contents.
     ...inputsOf(plan).map((_, i) => `IFS= read -r ff_in_${i} || exit 1`),
-    `ff_git() { if [ -n "$ff_token" ]; then FF_TOKEN="$ff_token" git -c credential.helper= -c 'credential.helper=!f() { echo username=x-access-token; echo "password=$FF_TOKEN"; }; f' "$@"; else git "$@"; fi; }`,
+    gitFn,
     // The CLI reads GH_TOKEN for GitHub's API, and the git it runs to clone
     // takes the same credential helper as ff_git through GIT_CONFIG_*. That
     // git also clones with core.autocrlf off, so a skill's folder holds
