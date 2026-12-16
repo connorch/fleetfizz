@@ -72,7 +72,7 @@ it.effect("ships one build through local and SSH Apply, keeping the installed ap
                     destination: "~/Demo.app",
                     teamId: "ABCD123456",
                     bundleId: "test.demo",
-                    build: `test -z "$FF_TOKEN" && cat revision >> ${quote(dir)}/built && printf 'signed\\000bytes' > "$FLEETFIZZ_APP_ZIP"`,
+                    build: `test -z "$FF_TOKEN" && cat revision >> ${quote(dir)}/built && printf 'signed\\000bytes' > "$FLEETFIZZ_APP_ZIP" && printf done`,
                   },
                 },
               },

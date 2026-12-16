@@ -37,7 +37,8 @@ export const buildOnce = Effect.fn("buildOnce")(function* (
       `export FLEETFIZZ_APP_ZIP=${quote(path)}`,
       build.run,
       'test -s "$FLEETFIZZ_APP_ZIP" && test ! -L "$FLEETFIZZ_APP_ZIP" || { echo "expected an app ZIP"; exit 1; }',
-      'echo "ff-built $(ff_sha < "$FLEETFIZZ_APP_ZIP")"',
+      // Build output need not end with a newline.
+      `printf '\\nff-built %s\\n' "$(ff_sha < "$FLEETFIZZ_APP_ZIP")"`,
     ].join("\n");
     let result: Result = { error: "app build failed (see Ship Log)" };
     const code = yield* runScript({ name, local: true }, script, [token ?? ""], (line) => {
