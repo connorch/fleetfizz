@@ -7,7 +7,7 @@ import type { MachinePlan, Step } from "@fleetfizz/core";
 import { gitFn, preludeFor, quote, runScript, type Target } from "@fleetfizz/remote";
 
 type Build = NonNullable<Step["build"]>;
-type Result = { path: string; digest: string; arch: string } | { error: string };
+type Result = { path: string; digest: string } | { error: string };
 
 export const buildsFor = (plans: ReadonlyArray<MachinePlan>) => {
   const builds = new Map<string, Build>();
@@ -37,12 +37,12 @@ export const buildOnce = Effect.fn("buildOnce")(function* (
       `export FLEETFIZZ_APP_ZIP=${quote(path)}`,
       build.run,
       'test -s "$FLEETFIZZ_APP_ZIP" && test ! -L "$FLEETFIZZ_APP_ZIP" || { echo "expected an app ZIP"; exit 1; }',
-      'echo "ff-built $(uname -m) $(ff_sha < "$FLEETFIZZ_APP_ZIP")"',
+      'echo "ff-built $(ff_sha < "$FLEETFIZZ_APP_ZIP")"',
     ].join("\n");
     let result: Result = { error: "app build failed (see Ship Log)" };
     const code = yield* runScript({ name, local: true }, script, [token ?? ""], (line) => {
-      const match = /^ff-built (arm64|x86_64) ([a-f0-9]{64})$/.exec(line);
-      if (match?.[1] && match[2]) result = { path, arch: match[1], digest: match[2] };
+      const match = /^ff-built ([a-f0-9]{64})$/.exec(line);
+      if (match?.[1]) result = { path, digest: match[1] };
       return Effect.logDebug(line);
     }).pipe(Effect.catch((e) => Effect.logError(e.message).pipe(Effect.as(1))));
     results.set(key, code === 0 ? result : { error: "app build failed (see Ship Log)" });
@@ -102,10 +102,7 @@ export const prepareBuilds = Effect.fn("prepareBuilds")(function* (
     }
     return {
       ...step,
-      run: [
-        `ff_zip=${quote(path)}; ff_digest=${result.digest}; ff_arch=${result.arch}`,
-        ...step.run,
-      ],
+      run: [`ff_zip=${quote(path)}; ff_digest=${result.digest}`, ...step.run],
     };
   };
   return {

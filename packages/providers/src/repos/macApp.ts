@@ -29,7 +29,7 @@ export const installApp = (app: MacApp, command: string, commit: string) => {
     "(",
     "set -e",
     `ff_dest=${quotePath(app.destination)}`,
-    'test "$(uname -s)" = Darwin && test "$(uname -m)" = "$ff_arch" || { echo "incompatible Mac"; exit 1; }',
+    "ff_arch=$(uname -m)",
     'test "$(ff_sha < "$ff_zip")" = "$ff_digest" || { echo "app ZIP checksum mismatch"; exit 1; }',
     'ff_stage=$(mktemp -d "$(dirname "$ff_dest")/.fleetfizz.XXXXXXXX")',
     'ff_old="$ff_stage/previous"',
