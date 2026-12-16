@@ -67,11 +67,11 @@ const transfer = Effect.fn("transfer")(function* (target: Target, file: string) 
       "trap - EXIT",
     ].join("\n"),
     fs.stream(file),
-    (line) =>
-      Effect.sync(() => {
-        const match = /^ff-received (\/tmp\/fleetfizz\.[A-Za-z0-9]{10})$/.exec(line);
-        if (match) path = match[1];
-      }),
+    (line) => {
+      const match = /^ff-received (\/tmp\/fleetfizz\.[A-Za-z0-9]{10})$/.exec(line);
+      if (match) path = match[1];
+      return match || !line ? Effect.void : Effect.logDebug(`> ${line}`);
+    },
   ).pipe(Effect.catch((e) => Effect.logError(e.message).pipe(Effect.as(1))));
   if (!path) return;
   const cleanup = `rm -f ${quote(path)}`;
