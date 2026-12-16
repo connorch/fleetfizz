@@ -161,8 +161,8 @@ export interface Step {
   // Shown while it runs: "installing", "fetching".
   readonly doing: string;
   readonly run: ReadonlyArray<string>;
-  // Produce one ZIP per key on the Starting Machine before Apply. The Step
-  // receives its path and SHA-256 as ff_zip and ff_digest.
+  // Run once per key on the Starting Machine before Apply. Each Step gets
+  // its own copy of the files in $FLEETFIZZ_ARTIFACTS.
   readonly build?: { readonly key: string; readonly run: string };
   // Secrets `run` reads as $ff_input_0, $ff_input_1, ... They reach the
   // Machine on the Apply's stdin, never in the script.

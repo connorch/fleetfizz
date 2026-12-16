@@ -76,39 +76,38 @@ Every Ship also keeps `fleetfizz:fleetfizz` in line on each Machine, last: a fiz
 
 The Install Command runs with `FLEETFIZZ_MACHINE`, `FLEETFIZZ_PLATFORM`, and `FLEETFIZZ_MACHINES` (every Machine in the Fleet, comma-separated) set. A `cloneRoot` under `~` is created when it is missing; any other path is taken to be a volume, so a Machine where it is missing fails ("clone root not mounted") rather than cloning to the internal drive.
 
-### Build a signed macOS app once
+### Build once, install on each Machine
 
-Add `macApp` to a Tracked Repo to sign on whichever Mac starts the Ship. Target only Macs with this Variant. On Linux, a `macApp` entry fails before its Install Command runs. Each target still gets its Managed Clone. Use `install` for Machine-specific work like installing a CLI, or `"true"` if there is none.
+Use `build` when several Machines need the same files. For example, generate documentation once and install a copy on each Machine.
 
-```jsonc title="One entry in repos.items"
+```sh
+fizz config add repos example/handbook --ref main \
+  --build 'make html && cp -R site "$FLEETFIZZ_ARTIFACTS/"' \
+  --install './scripts/install-docs "$FLEETFIZZ_ARTIFACTS/site"' \
+  --output '~/.local/share/handbook'
+```
+
+The equivalent entry in `repos.items` is
+
+```jsonc
 {
-  "notes": {
-    "origin": "example/notes",
+  "handbook": {
+    "origin": "example/handbook",
     "ref": "main",
-    "platforms": ["darwin"],
-    "macApp": {
-      "build": "./scripts/package-mac.sh",
-      "destination": "/Applications/Notes Local.app",
-      "teamId": "ABCD123456",
-      "bundleId": "com.example.notes",
-    },
-    "install": "./scripts/install-cli.sh",
-    "outputs": ["~/.local/bin/notes"],
+    "build": "make html && cp -R site \"$FLEETFIZZ_ARTIFACTS/\"",
+    "install": "./scripts/install-docs \"$FLEETFIZZ_ARTIFACTS/site\"",
+    "outputs": ["~/.local/share/handbook"],
   },
 }
 ```
 
-The build runs in a fresh, temporary checkout of the exact commit the Ship planned, after Questions and before Apply. Install build prerequisites on each possible Starting Machine ahead of time. The build cannot rely on files left in a Managed Clone or tools installed later in this Ship. It must sign with a **Developer ID Application** identity and write one ZIP to `$FLEETFIZZ_APP_ZIP`. For example, after signing, end the script with
+After Questions and before Apply, the Starting Machine checks out the planned commit in a fresh temporary directory. The Build Command runs there in a login shell with an empty directory at `$FLEETFIZZ_ARTIFACTS`. Put only files intended for all targets there. Build prerequisites must already be available on the Starting Machine, even when `--only` excludes it from installation.
 
-```sh
-ditto -c -k --keepParent "build/Notes Local.app" "$FLEETFIZZ_APP_ZIP"
-```
+FleetFizz packs the directory with `tar` and streams it over Tailscale SSH. Each Machine, including the Starting Machine when targeted, verifies the SHA-256 and unpacks a private copy before running `install` in its Managed Clone. Use `$FLEETFIZZ_ARTIFACTS` there to find the files. The directory is temporary, so copy or move what you need. An empty directory, failed build or bad transfer prevents the affected install. A failed Install Command leaves the Install Record unchanged. The command owns any rollback.
 
-Use a build-only command. Disable publishing and notarization in your packager for personal builds. FleetFizz does neither, changes no Gatekeeper settings, and leaves quarantine attributes alone. macOS may still block launch. Keep signing credentials out of the Config and build output.
+A Ship builds once per origin, commit and Build Command. When one selected Machine needs installation, its selected peers sharing that build reinstall from the same files. Adding, changing or removing `build` also triggers installation. Unchanged Ships, dry runs and `fizz status` build nothing. Without `build`, each Machine runs its usual Install Command independently.
 
-The ZIP must contain the destination's app name at the top level. Its parent directory on disk must exist and be writable. Each target needs the macOS command line tools and an app that supports its architecture. FleetFizz streams the ZIP over Tailscale SSH and uses the original ZIP locally. Each Machine checks SHA-256, the signature and nested code, team, bundle identifier and architecture before running `install` and replacing the app. A failed check or Install Command leaves the previous app in place. A failed move attempts to restore it. Other Machines can succeed independently.
-
-The destination is automatically an Output. When one target needs installation, all selected Macs sharing that origin, commit, build command, team and bundle identifier get the same build. `--only` limits installation even when the Starting Machine is excluded. Unchanged Ships, dry runs and `fizz status` build nothing.
+Use Targeting or Variants for platform-specific files. For a signed desktop app, the repo can build and sign a package on the Starting Machine, then verify its signature and compatibility before replacing the installed app on each target. Keep any Machine-specific work, such as installing a CLI, in `install`. Declare installed paths in `outputs` to detect Drift.
 
 ## vp, npm, bun, pnpm
 

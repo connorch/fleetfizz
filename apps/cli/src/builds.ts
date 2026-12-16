@@ -1,4 +1,4 @@
-// Build after Questions and before parallel Apply. ZIPs stay on disk for the
+// Build after Questions and before parallel Apply. Archives stay on disk for the
 // Ship's lifetime; neither their contents nor the Lent Token enter argv.
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -27,26 +27,31 @@ export const buildOnce = Effect.fn("buildOnce")(function* (
   const results = new Map<string, Result>();
   for (const [key, build] of builds) {
     const dir = yield* fs.makeTempDirectoryScoped({ prefix: "fleetfizz-build-" });
-    const path = `${dir}/app.zip`;
+    const path = `${dir}/artifacts.tar`;
     const script = [
       preludeFor(init),
       gitFn,
       "set -e",
       "IFS= read -r ff_token",
       `cd ${quote(dir)}`,
-      `export FLEETFIZZ_APP_ZIP=${quote(path)}`,
+      `export FLEETFIZZ_ARTIFACTS=${quote(dir + "/artifacts")}`,
+      'mkdir "$FLEETFIZZ_ARTIFACTS"',
       build.run,
-      'test -s "$FLEETFIZZ_APP_ZIP" && test ! -L "$FLEETFIZZ_APP_ZIP" || { echo "expected an app ZIP"; exit 1; }',
+      'test -n "$(find "$FLEETFIZZ_ARTIFACTS" -mindepth 1 -print -quit)" || { echo "build produced no files"; exit 1; }',
+      `COPYFILE_DISABLE=1 tar -cf ${quote(path)} -C "$FLEETFIZZ_ARTIFACTS" .`,
       // Build output need not end with a newline.
-      `printf '\\nff-built %s\\n' "$(ff_sha < "$FLEETFIZZ_APP_ZIP")"`,
+      `printf '\\nff-built %s\\n' "$(ff_sha < ${quote(path)})"`,
     ].join("\n");
-    let result: Result = { error: "app build failed (see Ship Log)" };
+    let digest: string | undefined;
     const code = yield* runScript({ name, local: true }, script, [token ?? ""], (line) => {
       const match = /^ff-built ([a-f0-9]{64})$/.exec(line);
-      if (match?.[1]) result = { path, digest: match[1] };
-      return Effect.logDebug(line);
+      if (match) digest = match[1];
+      return match || !line ? Effect.void : Effect.logDebug(`> ${line}`);
     }).pipe(Effect.catch((e) => Effect.logError(e.message).pipe(Effect.as(1))));
-    results.set(key, code === 0 ? result : { error: "app build failed (see Ship Log)" });
+    results.set(
+      key,
+      code === 0 && digest ? { path, digest } : { error: "build failed (see Ship Log)" },
+    );
   }
   return results;
 });
@@ -85,25 +90,39 @@ export const prepareBuilds = Effect.fn("prepareBuilds")(function* (
   plan: MachinePlan,
   target: Target,
   results: ReadonlyMap<string, Result>,
+  onTransfer: Effect.Effect<void>,
 ) {
   if (!results.size) return plan;
   const paths = new Map<string, string | undefined>();
   for (const key of buildsFor([plan]).keys()) {
     const result = results.get(key);
-    if (result && "path" in result)
-      paths.set(key, target.local ? result.path : yield* transfer(target, result.path));
+    if (!result || "error" in result) continue;
+    if (!target.local && paths.size === 0) yield* onTransfer;
+    paths.set(key, target.local ? result.path : yield* transfer(target, result.path));
   }
   const prepare = (step: Step): Step => {
     if (!step.build) return step;
     const result = results.get(step.build.key);
     const path = paths.get(step.build.key);
     if (!result || "error" in result || !path) {
-      const reason = result && "error" in result ? result.error : "app transfer failed";
+      const reason = result && "error" in result ? result.error : "build transfer failed";
       return { ...step, run: [`echo ${quote(reason)}; false`] };
     }
     return {
       ...step,
-      run: [`ff_zip=${quote(path)}; ff_digest=${result.digest}`, ...step.run],
+      // Isolate each install, including local ones. A command may move files
+      // out of its directory without changing another Step's input.
+      run: [
+        "(",
+        `test "$(ff_sha < ${quote(path)})" = ${result.digest} || { echo "build checksum mismatch"; exit 1; }`,
+        "ff_dir=$(mktemp -d /tmp/fleetfizz.XXXXXXXXXX) || exit 1",
+        `trap 'rm -rf "$ff_dir"' EXIT`,
+        'export FLEETFIZZ_ARTIFACTS="$ff_dir/artifacts"',
+        'mkdir "$FLEETFIZZ_ARTIFACTS" || exit 1',
+        `tar -xf ${quote(path)} -C "$FLEETFIZZ_ARTIFACTS" || exit 1`,
+        ...step.run,
+        ")",
+      ],
     };
   };
   return {

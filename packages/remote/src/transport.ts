@@ -2,8 +2,8 @@
 // a remote Machine, `$SHELL -lc <script>` on the Starting Machine (a login
 // shell, like the remote side, so PATH is the user's usual one). The script
 // travels in argv and carries no secrets; secrets go on stdin, one per line,
-// in a fixed order. Output is streamed line by line so the caller can parse
-// markers as they arrive (ADR 0001).
+// in a fixed order. File transfers stream raw bytes on stdin. Output is
+// streamed line by line so the caller can parse markers as they arrive (ADR 0001).
 import * as Effect from "effect/Effect";
 import type * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
@@ -32,10 +32,10 @@ export class SpawnError extends Schema.TaggedError<SpawnError>()("SpawnError", {
 
 type Input = ReadonlyArray<string> | Stream.Stream<Uint8Array, PlatformError.PlatformError>;
 
-const command = (target: Target, script: string, secrets: Input) => {
-  const stdin = Stream.isStream(secrets)
-    ? secrets
-    : Stream.encodeText(Stream.make(secrets.map((s) => `${s}\n`).join("")));
+const command = (target: Target, script: string, input: Input) => {
+  const stdin = Stream.isStream(input)
+    ? input
+    : Stream.encodeText(Stream.make(input.map((s) => `${s}\n`).join("")));
   // On interruption (a Check timeout) the process gets SIGTERM, then SIGKILL
   // after this, so cleanup itself cannot hang.
   const options = { stdin, stdout: "pipe", stderr: "pipe", forceKillAfter: "5 seconds" } as const;
@@ -49,13 +49,13 @@ const command = (target: Target, script: string, secrets: Input) => {
 export const runScript = Effect.fn("runScript")(function* <E, R>(
   target: Target,
   script: string,
-  secrets: Input,
+  input: Input,
   onLine: (line: string) => Effect.Effect<void, E, R>,
 ) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   return yield* Effect.scoped(
     Effect.gen(function* () {
-      const handle = yield* spawner.spawn(command(target, script, secrets)).pipe(
+      const handle = yield* spawner.spawn(command(target, script, input)).pipe(
         Effect.mapError(
           (e) =>
             new SpawnError({

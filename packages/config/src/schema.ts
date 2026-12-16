@@ -80,19 +80,12 @@ export const TrackedRepo = Schema.Struct({
   ...Targeting,
   origin: Origin.annotateKey({ description: "The GitHub `owner/repo`." }),
   ref: Ref.annotateKey({ description: "A branch, or a full 40-character commit SHA to pin it." }),
+  build: Schema.optionalKey(Schema.NonEmptyString).annotateKey({
+    description:
+      "Run once on the Starting Machine at the planned commit. Write files to `$FLEETFIZZ_ARTIFACTS` for each Machine's Install Command.",
+  }),
   install: Schema.NonEmptyString.annotateKey({
     description: "The Install Command, run in a login shell inside the Managed Clone.",
-  }),
-  macApp: Schema.optionalKey(
-    Schema.Struct({
-      build: Schema.NonEmptyString,
-      destination: Schema.String.check(Schema.isPattern(/^(?:~)?\/(?:[^/\n]+\/)*[^/\n]+\.app$/u)),
-      teamId: Schema.String.check(Schema.isPattern(/^[A-Z0-9]{10}$/u)),
-      bundleId: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9.-]+$/u)),
-    }),
-  ).annotateKey({
-    description:
-      "Build a signed macOS app once on the Starting Machine. Set `build` to write a ZIP to `$FLEETFIZZ_APP_ZIP`, `destination` to the .app path, and `teamId` and `bundleId` to the expected Developer ID team and bundle identifier.",
   }),
   // Their fingerprints are recorded, so a hand install shows as a change.
   outputs: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)).annotateKey({

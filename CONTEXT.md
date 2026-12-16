@@ -93,7 +93,7 @@ _Avoid_: override, profile, patch
 ### Tracked Repos
 
 **Tracked Repo**:
-A git repo the config lists, with an origin, a ref, an Install Command, and Targeting.
+A git repo the config lists, with an origin, a ref, an optional Build Command, an Install Command, and Targeting.
 _Avoid_: project, package
 
 **Managed Clone**:
@@ -108,16 +108,19 @@ _Avoid_: workspace
 A Tracked Repo ref that is a full commit SHA instead of a branch.
 _Avoid_: lock, tag
 
+**Build Command**:
+An optional shell command that runs on the Starting Machine at the planned commit and writes files to `$FLEETFIZZ_ARTIFACTS` for every matching Install Command.
+
 **Install Command**:
-The shell command that installs a Tracked Repo from its Managed Clone. With `macApp`, it handles Machine-specific work before the verified app replaces the old one.
+The shell command that installs a Tracked Repo from its Managed Clone. When a Build Command is configured, each installation gets a temporary copy of its files in `$FLEETFIZZ_ARTIFACTS`.
 _Avoid_: build script, hook
 
 **Install Record**:
-For one Machine and one Item of a Provider that cannot report what it installed: for a Tracked Repo, the commit, Managed Clone path, Install Command, and Output fingerprints of the last successful install; for a Shared File, the fingerprint and time of the last copy a Ship wrote there; for the Config, the Ship that wrote it there, its sha256, and when a Ship of it last reached each Machine. For a Skill, the agents a Ship installed it for; the rest (source, ref, folder hash) is the skills CLI's own lock entry, which fleetfizz reads but never writes.
+For one Machine and one Item of a Provider that cannot report what it installed: for a Tracked Repo, the commit, Managed Clone path, Build Command if any, Install Command, and Output fingerprints of the last successful install; for a Shared File, the fingerprint and time of the last copy a Ship wrote there; for the Config, the Ship that wrote it there, its sha256, and when a Ship of it last reached each Machine. For a Skill, the agents a Ship installed it for; the rest (source, ref, folder hash) is the skills CLI's own lock entry, which fleetfizz reads but never writes.
 _Avoid_: lock, cache, receipt
 
 **Output**:
-A path outside the Managed Clone that installing a Tracked Repo produces, declared in the config so a Ship can tell whether it still matches the last install.
+A path outside the Managed Clone that a Tracked Repo's Install Command produces, declared in the config so a Ship can tell whether it still matches the last install.
 _Avoid_: artifact, build product
 
 **Drift**:
@@ -177,8 +180,8 @@ _Avoid_: credential forwarding, shared token
 - A **Ship**'s logic is one fleetfizz version's: the **Starting Machine** runs the **Version** before it checks anything
 - No **Machine** changes until every **Question** from every **Machine** is answered
 - A **Machine** has one **Clone Root**, which holds one **Managed Clone** per targeted **Tracked Repo**
-- A **Managed Clone** has at most one **Install Record**; the **Install Command** runs again only when the commit, the path, the **Install Command**, the app configuration, or an **Output** differs from it (**Drift**), or another targeted **Machine** needs the same app build
-- The **Starting Machine** lends its **Lent Token** to each other **Machine** for the length of one **Ship**; **Install Commands** never see it
+- A **Managed Clone** has at most one **Install Record**; the **Install Command** runs again only when the commit, the path, the **Install Command**, the **Build Command**, or an **Output** differs from it (**Drift**), or another targeted **Machine** needs the same build
+- The **Starting Machine** lends its **Lent Token** to each other **Machine** for the length of one **Ship**; **Build Commands** and **Install Commands** never see it
 - An offline **Machine** is skipped, never failed, and stays behind until the next **Ship**
 - A **Provider** can depend on other **Providers**, only through `dependsOn`. When an **Item** of a dependency fails on a **Machine**, its dependents are skipped there; a dependency the config does not target at that **Machine** does not hold them back
 - Removing an **Item** from the **Config** never uninstalls it

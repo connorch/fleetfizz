@@ -359,6 +359,7 @@ export const addRepo = Effect.fn("addRepo")(function* (input: {
   readonly origin: string;
   readonly name: string | undefined;
   readonly ref: string | undefined;
+  readonly build: string | undefined;
   readonly install: string | undefined;
   readonly outputs: ReadonlyArray<string>;
   readonly targeting: TargetingFlags;
@@ -409,6 +410,7 @@ export const addRepo = Effect.fn("addRepo")(function* (input: {
     entry: {
       origin: input.origin,
       ref,
+      ...(input.build === undefined ? {} : { build: input.build }),
       install,
       ...(outputs.length > 0 ? { outputs } : {}),
       ...targeting,

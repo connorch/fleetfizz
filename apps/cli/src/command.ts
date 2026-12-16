@@ -342,6 +342,12 @@ const addCommand = Command.make("add").pipe(
           "A branch or a full commit SHA. Default: the origin's default branch.",
         ),
       ),
+      build: Flag.String("build").pipe(
+        Flag.optional,
+        Flag.withDescription(
+          "Run once on the Starting Machine. Write files to $FLEETFIZZ_ARTIFACTS for each Install Command.",
+        ),
+      ),
       install: Flag.String("install").pipe(
         Flag.optional,
         Flag.withDescription("The Install Command. Asked for when missing."),
@@ -363,6 +369,7 @@ const addCommand = Command.make("add").pipe(
             origin: flags.origin,
             name: Option.getOrUndefined(flags.name),
             ref: Option.getOrUndefined(flags.ref),
+            build: Option.getOrUndefined(flags.build),
             install: Option.getOrUndefined(flags.install),
             outputs: flags.output,
             targeting: { platforms: flags.platform, machines: flags.machine },

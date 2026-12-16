@@ -876,40 +876,21 @@
                       }
                     ]
                   },
+                  "build": {
+                    "type": "string",
+                    "minLength": 1,
+                    "allOf": [
+                      {
+                        "description": "Run once on the Starting Machine at the planned commit. Write files to `$FLEETFIZZ_ARTIFACTS` for each Machine's Install Command."
+                      }
+                    ]
+                  },
                   "install": {
                     "type": "string",
                     "minLength": 1,
                     "allOf": [
                       {
                         "description": "The Install Command, run in a login shell inside the Managed Clone."
-                      }
-                    ]
-                  },
-                  "macApp": {
-                    "type": "object",
-                    "properties": {
-                      "build": {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      "destination": {
-                        "type": "string",
-                        "pattern": "^(?:~)?\\/(?:[^/\\n]+\\/)*[^/\\n]+\\.app$"
-                      },
-                      "teamId": {
-                        "type": "string",
-                        "pattern": "^[A-Z0-9]{10}$"
-                      },
-                      "bundleId": {
-                        "type": "string",
-                        "pattern": "^[A-Za-z0-9.-]+$"
-                      }
-                    },
-                    "required": ["build", "destination", "teamId", "bundleId"],
-                    "additionalProperties": false,
-                    "allOf": [
-                      {
-                        "description": "Build a signed macOS app once on the Starting Machine. Set `build` to write a ZIP to `$FLEETFIZZ_APP_ZIP`, `destination` to the .app path, and `teamId` and `bundleId` to the expected Developer ID team and bundle identifier."
                       }
                     ]
                   },
@@ -992,40 +973,21 @@
                           }
                         ]
                       },
+                      "build": {
+                        "type": "string",
+                        "minLength": 1,
+                        "allOf": [
+                          {
+                            "description": "Run once on the Starting Machine at the planned commit. Write files to `$FLEETFIZZ_ARTIFACTS` for each Machine's Install Command."
+                          }
+                        ]
+                      },
                       "install": {
                         "type": "string",
                         "minLength": 1,
                         "allOf": [
                           {
                             "description": "The Install Command, run in a login shell inside the Managed Clone."
-                          }
-                        ]
-                      },
-                      "macApp": {
-                        "type": "object",
-                        "properties": {
-                          "build": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "destination": {
-                            "type": "string",
-                            "pattern": "^(?:~)?\\/(?:[^/\\n]+\\/)*[^/\\n]+\\.app$"
-                          },
-                          "teamId": {
-                            "type": "string",
-                            "pattern": "^[A-Z0-9]{10}$"
-                          },
-                          "bundleId": {
-                            "type": "string",
-                            "pattern": "^[A-Za-z0-9.-]+$"
-                          }
-                        },
-                        "required": ["build", "destination", "teamId", "bundleId"],
-                        "additionalProperties": false,
-                        "allOf": [
-                          {
-                            "description": "Build a signed macOS app once on the Starting Machine. Set `build` to write a ZIP to `$FLEETFIZZ_APP_ZIP`, `destination` to the .app path, and `teamId` and `bundleId` to the expected Developer ID team and bundle identifier."
                           }
                         ]
                       },
@@ -1107,40 +1069,21 @@
                         }
                       ]
                     },
+                    "build": {
+                      "type": "string",
+                      "minLength": 1,
+                      "allOf": [
+                        {
+                          "description": "Run once on the Starting Machine at the planned commit. Write files to `$FLEETFIZZ_ARTIFACTS` for each Machine's Install Command."
+                        }
+                      ]
+                    },
                     "install": {
                       "type": "string",
                       "minLength": 1,
                       "allOf": [
                         {
                           "description": "The Install Command, run in a login shell inside the Managed Clone."
-                        }
-                      ]
-                    },
-                    "macApp": {
-                      "type": "object",
-                      "properties": {
-                        "build": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "destination": {
-                          "type": "string",
-                          "pattern": "^(?:~)?\\/(?:[^/\\n]+\\/)*[^/\\n]+\\.app$"
-                        },
-                        "teamId": {
-                          "type": "string",
-                          "pattern": "^[A-Z0-9]{10}$"
-                        },
-                        "bundleId": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9.-]+$"
-                        }
-                      },
-                      "required": ["build", "destination", "teamId", "bundleId"],
-                      "additionalProperties": false,
-                      "allOf": [
-                        {
-                          "description": "Build a signed macOS app once on the Starting Machine. Set `build` to write a ZIP to `$FLEETFIZZ_APP_ZIP`, `destination` to the .app path, and `teamId` and `bundleId` to the expected Developer ID team and bundle identifier."
                         }
                       ]
                     },

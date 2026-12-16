@@ -12,6 +12,6 @@ Each Tracked Repo in `items`:
 | --- | --- |
 | `origin` | The GitHub `owner/repo`. Required. |
 | `ref` | A branch, or a full 40-character commit SHA to pin it. Required. |
+| `build` | Run once on the Starting Machine at the planned commit. Write files to `$FLEETFIZZ_ARTIFACTS` for each Machine's Install Command. |
 | `install` | The Install Command, run in a login shell inside the Managed Clone. Required. |
-| `macApp` | Build a signed macOS app once on the Starting Machine. Set `build` to write a ZIP to `$FLEETFIZZ_APP_ZIP`, `destination` to the .app path, and `teamId` and `bundleId` to the expected Developer ID team and bundle identifier. |
 | `outputs` | Paths outside the clone the Install Command produces. If one changes by hand, the repo reinstalls. |

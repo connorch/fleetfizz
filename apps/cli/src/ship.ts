@@ -611,7 +611,7 @@ export const shipPass = Effect.fn("shipPass")(function* (
         }),
       }));
 
-    // When only one copy drifts, reinstall its peers from the same signed ZIP.
+    // When only one copy drifts, reinstall its peers from the same build.
     const first = plan(new Set());
     const builds = buildsFor(first.map((g) => g.plan));
     return builds.size ? plan(new Set(builds.keys())) : first;
@@ -733,8 +733,13 @@ export const shipPass = Effect.fn("shipPass")(function* (
 
   const builds = buildsFor(planned.map((g) => g.plan));
   if (builds.size)
-    yield* ledger.note("info", `building ${builds.size} macOS app(s) on ${self.name}`);
-  const results = yield* buildOnce(builds, self.name, shellInitFor(cfg, self), lent.token);
+    yield* ledger.note(
+      "info",
+      `running ${builds.size} build${builds.size === 1 ? "" : "s"} on ${self.name}`,
+    );
+  const results = yield* buildOnce(builds, self.name, shellInitFor(cfg, self), lent.token).pipe(
+    Effect.annotateLogs({ machine: self.name, phase: "build" }),
+  );
 
   // The record each Machine gets says this Ship reached every planned
   // Machine, and the Starting Machine itself. The Starting Machine's own
@@ -768,7 +773,12 @@ export const shipPass = Effect.fn("shipPass")(function* (
     planned,
     Effect.fn("applyOne")(
       function* ({ machine, local, plan }) {
-        const p = yield* prepareBuilds(plan, { name: machine.name, local }, results);
+        const p = yield* prepareBuilds(
+          plan,
+          { name: machine.name, local },
+          results,
+          ledger.note("info", `sending build files to ${machine.name}`),
+        );
         const applied = yield* apply(
           { name: machine.name, local },
           p,

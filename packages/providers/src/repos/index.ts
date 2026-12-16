@@ -1,6 +1,6 @@
 // The repos Provider: each Tracked Repo as a Managed Clone at its ref,
 // installed with its Install Command. Kept matching an Install Record on the
-// Machine (ADR 0004): a new commit, a moved clone, a changed command, or
+// Machine (ADR 0004): a new commit, a moved clone, a changed Build or Install Command, or
 // Drift in an Output reinstalls.
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -22,7 +22,7 @@ import {
 } from "@fleetfizz/core";
 import { quote, quotePath, RECORDS_DIR, recordDir, recordFile } from "@fleetfizz/remote";
 
-import { buildApp, buildKey, installApp } from "./macApp.ts";
+import { buildKey, repoBuild } from "./build.ts";
 
 // A Tracked Repo on one Machine, named by its key in `repos.items`.
 export type RepoItem = Omit<TrackedRepo, keyof Targeting> & { readonly name: string };
@@ -53,6 +53,7 @@ const decodeFact = Schema.decodeUnknownOption(RepoFact);
 const InstallRecordSchema = Schema.Struct({
   commit: Schema.String,
   path: Schema.String,
+  build: Schema.optionalKey(Schema.String),
   install: Schema.String,
   outputs: Schema.Record(Schema.String, Schema.String),
 });
@@ -150,14 +151,6 @@ const lsRemote = Effect.fn("lsRemote")(function* (repo: RepoItem, token: string 
   ).pipe(Effect.orElseSucceed(() => ({ error: "could not run git ls-remote" })));
 });
 
-const outputsOf = (repo: RepoItem) =>
-  repo.macApp
-    ? [...new Set([...(repo.outputs ?? []), repo.macApp.destination])]
-    : (repo.outputs ?? []);
-
-const installOf = (repo: RepoItem) =>
-  repo.macApp ? JSON.stringify([repo.install, repo.macApp]) : repo.install;
-
 const observe = (items: ReadonlyArray<RepoItem>, root: string): string => {
   if (items.length === 0) return "";
   const lines = [
@@ -175,7 +168,7 @@ const observe = (items: ReadonlyArray<RepoItem>, root: string): string => {
       `  ff_state "{\\"provider\\":\\"repos\\",\\"fact\\":\\"repo\\",\\"name\\":\\"$(ff_json ${name})\\",\\"present\\":false}"`,
       "fi",
     );
-    for (const output of outputsOf(repo))
+    for (const output of repo.outputs ?? [])
       lines.push(
         `ff_p=${quotePath(output)}; ff_f=$(ff_fp "$ff_p")`,
         `if [ -n "$ff_f" ]; then ff_fv="\\"$(ff_json "$ff_f")\\""; else ff_fv=null; fi`,
@@ -205,7 +198,6 @@ const decideRepo = (
   // volume is not mounted, and fleetfizz never falls back to the internal drive.
   if (observed.cloneRoot?.present === false && !root.startsWith("~"))
     return fail(`clone root not mounted: ${observed.cloneRoot.path}`);
-  if (repo.macApp && ctx.machine.platform !== "darwin") return fail("macApp requires macOS");
   const url = originUrl(repo.origin);
   if (clone?.present && clone.origin !== undefined && clone.origin !== url)
     return fail(`managed clone has origin ${clone.origin}, expected ${url}`);
@@ -219,18 +211,19 @@ const decideRepo = (
     {
       commit,
       path: expandHome(`${root}/${repo.name}`, ctx.home),
-      install: installOf(repo),
-      outputs: Object.fromEntries(outputsOf(repo).map((o) => [o, outputs?.get(o)])),
+      ...(repo.build === undefined ? {} : { build: repo.build }),
+      install: repo.install,
+      outputs: Object.fromEntries((repo.outputs ?? []).map((o) => [o, outputs?.get(o)])),
     },
     ctx.rebuild(address("repos", repo.name)),
   );
-  const shared = repo.macApp && ctx.builds?.has(buildKey(url, commit, repo.macApp));
+  const shared = repo.build && ctx.builds?.has(buildKey(url, commit, repo.build));
   const reason = install.run
     ? install.reason
     : !clone?.present
       ? "not cloned"
       : shared
-        ? "same app build as another Machine"
+        ? "same build as another Machine"
         : clone.head !== commit
           ? `checked out at ${short(clone.head ?? "")}`
           : undefined;
@@ -300,36 +293,29 @@ const installStep = ({ item, root, commit }: RepoChange, ctx: Context): Step => 
   // install produced.
   const record = [
     `ff_after=$(git -C "$ff_d" rev-parse HEAD)`,
-    `ff_install=${quote(jsonString(installOf(item)))}`,
+    ...(item.build ? [`test "$ff_after" = ${quote(commit)}`] : []),
+    `ff_build=${quote(item.build ? `"build":${jsonString(item.build)},` : "")}`,
+    `ff_install=${quote(jsonString(item.install))}`,
     `ff_outs=""`,
-    ...outputsOf(item).map(
+    ...(item.outputs ?? []).map(
       (o) =>
         `ff_fpv=$(ff_fp ${quotePath(o)}); if [ -n "$ff_fpv" ]; then ff_outs="$ff_outs,\\"$(ff_json ${quote(o)})\\":\\"$(ff_json "$ff_fpv")\\""; fi`,
     ),
     `mkdir -p ${recordDir("repos")}`,
-    `printf '%s\\n' "{\\"commit\\":\\"$ff_after\\",\\"path\\":\\"$(ff_json "$ff_d")\\",\\"install\\":$ff_install,\\"outputs\\":{\${ff_outs#,}}}" > ${tmp}`,
+    `printf '%s\\n' "{\\"commit\\":\\"$ff_after\\",\\"path\\":\\"$(ff_json "$ff_d")\\",$ff_build\\"install\\":$ff_install,\\"outputs\\":{\${ff_outs#,}}}" > ${tmp}`,
     `mv -f ${tmp} ${recordFile("repos", item.name)}`,
     // The record from before Providers, now superseded.
     `rm -f ${quotePath(RECORDS_DIR)}/${quote(`${item.name}.json`)}`,
   ];
-  const command = `(cd "$ff_d" && ${env} "\${SHELL:-/bin/sh}" -lc ${quote(item.install)})`;
-  const url = originUrl(item.origin);
   return {
-    ...(item.macApp
-      ? {
-          build: {
-            key: buildKey(url, commit, item.macApp),
-            run: buildApp(url, commit, item.macApp),
-          },
-        }
-      : {}),
+    ...(item.build ? { build: repoBuild(originUrl(item.origin), commit, item.build) } : {}),
     id: `repos:${item.name}:install`,
     items: [item.name],
     doing: "installing",
     run: [
       `ff_root=${quotePath(root)}`,
       `ff_d="$ff_root"/${quote(item.name)}`,
-      ...(item.macApp ? installApp(item.macApp, command, commit) : [command]),
+      `(cd "$ff_d" && ${env} "\${SHELL:-/bin/sh}" -lc ${quote(item.install)})`,
       `ff_rc=$?`,
       `if [ "$ff_rc" -eq 0 ]; then`,
       "  (",

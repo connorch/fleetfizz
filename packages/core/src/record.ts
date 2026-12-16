@@ -5,6 +5,7 @@ export interface InstallRecord {
   readonly commit: string;
   // The Managed Clone path at install time.
   readonly path: string;
+  readonly build?: string;
   readonly install: string;
   // Output path -> fingerprint, as fingerprinted after the install.
   readonly outputs: Readonly<Record<string, string>>;
@@ -15,6 +16,7 @@ export interface InstallRecord {
 export interface InstallInputs {
   readonly commit: string;
   readonly path: string;
+  readonly build?: string;
   readonly install: string;
   readonly outputs: Readonly<Record<string, string | undefined>>;
 }
@@ -33,6 +35,7 @@ export const decideInstall = (
   if (record.commit !== now.commit)
     return { run: true, reason: `new commit ${now.commit.slice(0, 7)}` };
   if (record.path !== now.path) return { run: true, reason: "clone moved" };
+  if (record.build !== now.build) return { run: true, reason: "build command changed" };
   if (record.install !== now.install) return { run: true, reason: "install command changed" };
   for (const [path, fingerprint] of Object.entries(now.outputs)) {
     // A missing Output is Drift even when it was never recorded (newly declared).
